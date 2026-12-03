@@ -140,7 +140,8 @@ internal sealed class RosterOverlay : IDisposable
                 {
                     if (_lapDrawn && _form.Visible) Render(); // the lap is over: once more without the light
                     _lapDrawn = false;
-                    if (_form.Visible) Win32.KeepAbove(Handle, _owner);
+                    if (_marks is null) { if (Win32.IsShown(Handle)) Win32.Unshow(_form); } // nothing to show: nothing may bring it back
+                    else if (_form.Visible) Win32.KeepAbove(Handle, _owner);
                     _wake.WaitOne(250);
                 }
                 Application.DoEvents(); // the window's own messages
@@ -167,7 +168,7 @@ internal sealed class RosterOverlay : IDisposable
         if (marks is null)
         {
             _marks = null;
-            if (_form!.Visible) _form.Hide();
+            Win32.Unshow(_form!);
             return;
         }
         // The owner before it shows: an unowned window would show above whatever app is over League.

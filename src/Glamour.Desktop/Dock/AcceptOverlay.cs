@@ -95,9 +95,10 @@ internal sealed class AcceptOverlay : IDisposable
                 {
                     if (_form.Visible)
                     {
-                        _form.Hide();
+                        Win32.Unshow(_form);
                         _log.LogInformation("Accept ring hidden after {Ms} ms", Environment.TickCount64 - _shownAt);
                     }
+                    else if (Win32.IsShown(Handle)) Win32.Unshow(_form); // Windows showed it again with the client
                     _wake.WaitOne(_ring is null ? 500 : 100); // the wait starts with the ready check: look again soon
                 }
                 Application.DoEvents();
@@ -119,7 +120,7 @@ internal sealed class AcceptOverlay : IDisposable
         }
         _ring = outline is null ? null : new Ring(outline);
         _still = null;
-        if (_ring is null && _form!.Visible) _form.Hide();
+        if (_ring is null) Win32.Unshow(_form!);
     }
 
     private void Render((DateTimeOffset From, DateTimeOffset At) wait)

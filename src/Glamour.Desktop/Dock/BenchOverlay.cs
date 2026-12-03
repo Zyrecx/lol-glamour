@@ -24,6 +24,7 @@ internal sealed class BenchOverlay : IDisposable
     private readonly AutoResetEvent _wake = new(false);
     private readonly object _gate = new();
     private (BenchMarks? Marks, IntPtr Owner) _pending; // from the dock thread, under _gate
+    private bool _shown; // the last marks taken were something to show (overlay thread)
     private bool _dirty;
     private volatile bool _stop;
     private LayerForm? _form; // everything below is on the overlay thread
@@ -65,7 +66,8 @@ internal sealed class BenchOverlay : IDisposable
             try
             {
                 Apply();
-                if (_form.Visible) Win32.KeepAbove(_form.Handle, _owner);
+                if (!_shown) { if (Win32.IsShown(_form.Handle)) Win32.Unshow(_form); } // nothing to show: nothing may bring it back
+                else if (_form.Visible) Win32.KeepAbove(_form.Handle, _owner);
                 _wake.WaitOne(250);
                 Application.DoEvents(); // the window's own messages
             }
@@ -85,9 +87,10 @@ internal sealed class BenchOverlay : IDisposable
             _dirty = false;
             (marks, owner) = _pending;
         }
+        _shown = marks is not null;
         if (marks is null)
         {
-            if (_form!.Visible) _form.Hide();
+            Win32.Unshow(_form!);
             return;
         }
         var handle = _form!.Handle;

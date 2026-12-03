@@ -171,7 +171,7 @@ internal sealed class ClientDock : IDisposable
     private void Reposition()
     {
         if (!Win32.Exists(_client)) return;
-        if (Win32.IsMinimized(_client) || !Win32.IsShown(_client)) { _form?.Hide(); HideMarks(); _acceptRing?.Set(null, IntPtr.Zero); return; }
+        if (Win32.IsMinimized(_client) || !Win32.IsShown(_client)) { _form?.Hide(); HideMarks(); _bench?.Hide(); _acceptRing?.Set(null, IntPtr.Zero); return; }
 
         var phase = _phase() ?? "";
         // The panel is the PC surface whenever the client shows (SPEC "PC app direction" 2): a rail by default, open by itself only in champ select (unless turned off).
@@ -179,7 +179,7 @@ internal sealed class ClientDock : IDisposable
         // Reconnect is not a game here: the client is back after a crash and the panel carries the Reconnect button.
         if (phase is "GameStart" or "InProgress")
         {
-            HideMarks(); _acceptRing?.Set(null, IntPtr.Zero); _lastGroup = ""; _override = null;
+            HideMarks(); _bench?.Hide(); _acceptRing?.Set(null, IntPtr.Zero); _lastGroup = ""; _override = null;
             ClosePanel(); // its WebView2 processes end with it (~170 MB); made again when the client shows after the game
             return;
         }

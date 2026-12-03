@@ -185,6 +185,21 @@ internal static class Win32
         KeepAbove(form.Handle, owner);
     }
 
+    /// <summary>
+    /// Hides a draw-only window for good: unowned first, then hidden. Windows hides an owned window with its owner (minimized, or hidden while a game runs)
+    /// and WinForms then counts it as hidden, so a plain Hide did nothing; when the client came back after the game Windows showed the old marks again
+    /// (GitHub issue 1).
+    /// </summary>
+    public static void Unshow(Form form)
+    {
+        var handle = form.Handle;
+        if (OwnerOf(handle) != IntPtr.Zero) SetOwner(handle, IntPtr.Zero);
+        if (form.Visible || IsWindowVisible(handle)) form.Hide();
+        if (IsWindowVisible(handle)) ShowWindow(handle, 0 /* SW_HIDE */);
+    }
+
+    [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hwnd, int command);
+
     /// <summary>Whether <paramref name="a"/> is above <paramref name="b"/> in the z-order (false when <paramref name="b"/> is not found below it).</summary>
     public static bool IsAbove(IntPtr a, IntPtr b)
     {
