@@ -3,6 +3,7 @@
   // middle with arrows for skins and dots for chromas. Spells change inline, runes open a sheet. Bans sit as a badge on the player who banned.
   import { untrack } from 'svelte'
   import { champions } from '../../lib/champions.svelte'
+  import ClientSound from '../../lib/components/ClientSound.svelte'
   import ChampionPicker from '../../lib/components/ChampionPicker.svelte'
   import { asset } from '../../lib/assets'
   import { getJson } from '../../lib/api'
@@ -252,6 +253,7 @@
         </div>
         <Ring size={48} stroke={4} fraction={left / phaseMs}><span class="num secs">{Math.ceil(left / 1000)}</span></Ring>
       </div>
+      <ClientSound />
 
       <div class="stage">
         <div class="team">

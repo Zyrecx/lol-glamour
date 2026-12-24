@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Glamour.Core;
 
 /// <summary>
-/// Mode Always accepts, at once, after <see cref="GlamourSettings.AutoAcceptDelaySeconds"/> or at the last second (<see cref="LastSecondDelay"/>); a waiting accept can be cancelled for this match
+/// Mode Always accepts <see cref="Delay"/> after the ready check opens; a waiting accept can be cancelled for this match
 /// (<see cref="CancelPending"/>) and stops by itself when the ready check ends or is answered elsewhere (INSIGHTS "Ready check").
 /// Phone leaves the decision to the phone, Off does nothing.
 /// </summary>
@@ -24,34 +24,29 @@ public sealed class AutoAcceptFeature(IActionGateway gateway, GlamourSettings se
     private bool Active => gate?.Active ?? true;
 
     /// <summary>
-    /// "Last second": the latest the accept is sent, counted from the ready check opening. Keeps 2 s of the 13 s window in hand
-    /// (INSIGHTS "Ready check"); a missed ready check costs a queue penalty. Also the longest delay allowed.
+    /// How long after the ready check opens Glamour accepts. Not a setting: being the last to accept before the client's accept sound has loaded leaves it
+    /// playing (<see cref="AcceptSoundFeature"/>). In 40 logged matches where the others finished after me, the first was complete at 2.9 s; at 5 s it was 18 of them.
     /// </summary>
-    public static readonly TimeSpan LastSecondDelay = EventTracker.ReadyCheckWindow - TimeSpan.FromSeconds(2);
+    public static readonly TimeSpan Delay = TimeSpan.FromSeconds(2);
 
-    /// <summary>How long after the ready check opens Glamour accepts.</summary>
-    public static TimeSpan DelayFor(GlamourSettings s) =>
-        s.AcceptTiming == ActionTiming.LastSecond ? LastSecondDelay : TimeSpan.FromSeconds(Math.Clamp(s.AutoAcceptDelaySeconds, 0, LastSecondDelay.TotalSeconds));
-
-    public async Task OnPhaseAsync(string phase, CancellationToken ct)
+    public Task OnPhaseAsync(string phase, CancellationToken ct)
     {
-        if (phase != "ReadyCheck") { Stop(); return; }
-        if (settings.AutoAccept != AutoAcceptMode.Always || !Active || _custom) return;
-        var delay = DelayFor(settings);
-        if (delay == TimeSpan.Zero) { await gateway.AcceptReadyCheckAsync(ct); return; }
+        if (phase != "ReadyCheck") { Stop(); return Task.CompletedTask; }
+        if (settings.AutoAccept != AutoAcceptMode.Always || !Active || _custom) return Task.CompletedTask;
 
         var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         lock (_lock) { _pending?.Cancel(); _pending = cts; }
-        gate?.SetAcceptPending(_time.GetUtcNow() + delay);
-        _log.LogInformation("Accepting in {Delay:0.0}s unless cancelled", delay.TotalSeconds);
-        Idle = AcceptLaterAsync(delay, cts);
+        gate?.SetAcceptPending(_time.GetUtcNow() + Delay);
+        _log.LogInformation("Accepting in {Delay:0.0}s unless cancelled", Delay.TotalSeconds);
+        Idle = AcceptLaterAsync(cts);
+        return Task.CompletedTask;
     }
 
-    private async Task AcceptLaterAsync(TimeSpan delay, CancellationTokenSource cts)
+    private async Task AcceptLaterAsync(CancellationTokenSource cts)
     {
         try
         {
-            await Task.Delay(delay, _time, cts.Token);
+            await Task.Delay(Delay, _time, cts.Token);
             // Settings or the switch may have changed while waiting.
             if (settings.AutoAccept == AutoAcceptMode.Always && Active) await gateway.AcceptReadyCheckAsync(cts.Token);
         }

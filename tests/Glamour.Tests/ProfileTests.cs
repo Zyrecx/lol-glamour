@@ -430,6 +430,17 @@ public class ProfileTests : IDisposable
     }
 
     [Fact]
+    public void Overrides_of_settings_that_no_longer_exist_are_dropped_on_load()
+    {
+        var dir = Path.Combine(_dir, "old");
+        Directory.CreateDirectory(dir);
+        File.WriteAllText(Path.Combine(dir, "profiles.json"), """{"profiles":[{"id":"a","name":"A","overrides":{"acceptTiming":"LastSecond","autoAccept":"Off","autoBanChampionId":null}}]}""");
+        var store = new ProfileStore(dir, NullLogger<ProfileStore>.Instance);
+        store.Load();
+        Assert.Equal(["autoAccept", "autoBanChampionId"], store.Data.Profiles.Single().Overrides!.Select(o => o.Key));
+    }
+
+    [Fact]
     public async Task Changes_are_published_to_the_event_stream()
     {
         using var sub = _events.Subscribe();

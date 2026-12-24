@@ -122,8 +122,6 @@ public class NotificationActionTests
     {
         var found = new { state = "InProgress", playerResponse = "None" };
         Assert.Equal(NotificationActions.Accept, NotificationRules.For(new GlamourEvent("ready-check", found), new GlamourSettings { AutoAccept = AutoAcceptMode.Phone })?.Action);
-        var delayed = NotificationRules.For(new GlamourEvent("ready-check", found), new GlamourSettings { AutoAccept = AutoAcceptMode.Always, AutoAcceptDelaySeconds = 3 });
-        Assert.Equal(NotificationActions.CancelAutoAccept, delayed?.Action);
         Assert.Null(NotificationRules.For(new GlamourEvent("swap", new { kind = "position", state = "RECEIVED" }), new GlamourSettings())?.Action);
     }
 }

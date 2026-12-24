@@ -36,7 +36,7 @@ public class FeatureTests
     {
         var gateway = new ActionGateway(_lcu, _settings, NullLogger<ActionGateway>.Instance);
         _banLock = new AutoBanLockFeature(_lcu, gateway, _settings, _time, NullLogger<AutoBanLockFeature>.Instance);
-        _accept = new AutoAcceptFeature(gateway, _settings);
+        _accept = new AutoAcceptFeature(gateway, _settings, null, _time);
         _lcu.Gets["/lol-champ-select/v1/bannable-champion-ids"] = JsonNode.Parse("[1,2,238]");
         _lcu.Gets["/lol-champ-select/v1/pickable-champion-ids"] = JsonNode.Parse("[1,2,518]");
         _settings.ActionDelaySeconds = 0; // these tests pin the act-at-once path; the delay has its own tests (DelayAndGateTests)
@@ -53,6 +53,14 @@ public class FeatureTests
         new(0, new ChampSelectTimer(phase, timeLeftMs, _time.GetUtcNow().ToUnixTimeMilliseconds()),
             [new ChampSelectAction(7, 0, type, championId, false, true)]);
 
+    /// <summary>A ready check that stays open past the moment Glamour accepts.</summary>
+    private async Task ReadyCheckAsync()
+    {
+        await _accept.OnPhaseAsync("ReadyCheck", default);
+        _time.Advance(AutoAcceptFeature.Delay);
+        await _accept.Idle.WaitAsync(TimeSpan.FromSeconds(5));
+    }
+
     [Theory]
     [InlineData(AutoAcceptMode.Always, 1)]
     [InlineData(AutoAcceptMode.Phone, 0)]
@@ -60,7 +68,7 @@ public class FeatureTests
     public async Task AutoAccept_OnlyAcceptsInAlwaysMode(AutoAcceptMode mode, int expected)
     {
         _settings.AutoAccept = mode;
-        await _accept.OnPhaseAsync("ReadyCheck", default);
+        await ReadyCheckAsync();
         Assert.Equal(expected, _lcu.Writes.Count(w => w.Path.EndsWith("ready-check/accept")));
     }
 
@@ -69,12 +77,12 @@ public class FeatureTests
     {
         _settings.AutoAccept = AutoAcceptMode.Always;
         await _accept.OnEventAsync(new LcuEvent("/lol-lobby/v2/lobby", "Update", JsonNode.Parse("""{"gameConfig":{"isCustom":true}}""")), default);
-        await _accept.OnPhaseAsync("ReadyCheck", default);
+        await ReadyCheckAsync();
         Assert.DoesNotContain(_lcu.Writes, w => w.Path.EndsWith("ready-check/accept"));
 
         await _accept.OnEventAsync(new LcuEvent("/lol-lobby/v2/lobby", "Update", JsonNode.Parse("""{"gameConfig":{"isCustom":false}}""")), default);
         await _accept.OnPhaseAsync("Lobby", default);
-        await _accept.OnPhaseAsync("ReadyCheck", default);
+        await ReadyCheckAsync();
         Assert.Single(_lcu.Writes, w => w.Path.EndsWith("ready-check/accept"));
     }
 

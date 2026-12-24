@@ -34,7 +34,7 @@ public class SettingsStoreTests : IDisposable
     {
         var source = new GlamourSettings
         {
-            AutomationEnabled = false, AutoAcceptDelaySeconds = 3, AcceptTiming = ActionTiming.LastSecond, ActionDelaySeconds = 5, PinnedQueueIds = [420],
+            AutomationEnabled = false, ActionDelaySeconds = 5, PinnedQueueIds = [420],
             AutoAccept = AutoAcceptMode.Always, AutoBanChampionId = 1, BanTiming = ActionTiming.LastSecond,
             SkipBanIfAllyHovered = false, MatchupLoadout = true, MayhemWinRates = true, AugmentTips = true, LoadingParties = false, AutoLockChampionId = 2, LockTiming = ActionTiming.LastSecond, PreHoverChampionId = 4,
             LaneSwapAccept = true, LaneSwapAsk = true, PickSlotAccept = true, PickSlotAsk = true, PickSlot = PickSlot.First,
@@ -66,6 +66,16 @@ public class SettingsStoreTests : IDisposable
         Store(s).Load();
         Assert.Null(s.AutoLockChampionId);
         Assert.Equal(AutoAcceptMode.Off, s.AutoAccept);
+    }
+
+    [Fact]
+    public void A_file_with_the_removed_accept_timing_still_loads()
+    {
+        Directory.CreateDirectory(_dir);
+        File.WriteAllText(FilePath, """{"AutoAccept":"Always","AutoAcceptDelaySeconds":4,"AcceptTiming":"LastSecond","AutoBanChampionId":238}""");
+        var s = new GlamourSettings();
+        Store(s).Load();
+        Assert.Equal((AutoAcceptMode.Always, 238), (s.AutoAccept, s.AutoBanChampionId));
     }
 
     [Fact]

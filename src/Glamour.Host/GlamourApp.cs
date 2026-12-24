@@ -51,6 +51,17 @@ public static class GlamourApp
         builder.Services.AddSingleton<IFeature>(sp => sp.GetRequiredService<AutomationGate>()); // first, so a pause ends before the others see the phase
         builder.Services.AddSingleton<AutoAcceptFeature>();
         builder.Services.AddSingleton<IFeature>(sp => sp.GetRequiredService<AutoAcceptFeature>());
+        builder.Services.AddSingleton<AcceptSoundFeature>();
+        builder.Services.AddSingleton<IFeature>(sp => sp.GetRequiredService<AcceptSoundFeature>());
+        // After AcceptSoundFeature, whose state it shows. Without a client (tests, the demo host) it never touches the real volume mixer.
+        var noClient = builder.Configuration.GetValue<bool>("Glamour:NoClient");
+        builder.Services.AddSingleton<IClientMixer>(noClient ? new NoClientMixer() : new ClientMixer());
+        var muteMarker = builder.Configuration["Glamour:MuteMarkerPath"] ?? (noClient
+            ? Path.Combine(Path.GetTempPath(), "glamour-noclient", Guid.NewGuid().ToString("N"), "client-muted")
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Glamour", "client-muted"));
+        builder.Services.AddSingleton(sp => new ClientSoundFeature(sp.GetRequiredService<AcceptSoundFeature>(), sp.GetRequiredService<IClientMixer>(), sp.GetRequiredService<EventHub>(), muteMarker, sp.GetService<ILogger<ClientSoundFeature>>()));
+        builder.Services.AddSingleton<IFeature>(sp => sp.GetRequiredService<ClientSoundFeature>());
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<ClientSoundFeature>());
         builder.Services.AddSingleton<AutoBanLockFeature>();
         builder.Services.AddSingleton<IFeature>(sp => sp.GetRequiredService<AutoBanLockFeature>());
         builder.Services.AddSingleton<IFeature, SwapFeature>();
@@ -277,18 +288,18 @@ public static class GlamourApp
             catch (Exception ex) when (ex is not OperationCanceledException) { return Results.Json(new { error = ex.Message }, statusCode: 502); }
         });
 
-        api.MapGet("/events", (HttpContext ctx, EventHub events, Engine e, ConnectionService c, GlamourSettings s, SettingsService defaults, ProfileService profiles, AutomationGate automation, GameClock game) =>
-            TypedResults.ServerSentEvents(StreamEvents(events, e, c, s, defaults, profiles, automation, game, shotNames, AuthEndpoints.RevocationToken(ctx), ctx.RequestAborted)));
+        api.MapGet("/events", (HttpContext ctx, EventHub events, Engine e, ConnectionService c, GlamourSettings s, SettingsService defaults, ProfileService profiles, AutomationGate automation, GameClock game, ClientSoundFeature sound) =>
+            TypedResults.ServerSentEvents(StreamEvents(events, e, c, s, defaults, profiles, automation, game, sound, shotNames, AuthEndpoints.RevocationToken(ctx), ctx.RequestAborted)));
 
         static async IAsyncEnumerable<System.Net.ServerSentEvents.SseItem<GlamourEvent>> StreamEvents(
-            EventHub events, Engine engine, ConnectionService connection, GlamourSettings settings, SettingsService settingsService, ProfileService profiles, AutomationGate automation, GameClock game, ShotNames? shot, CancellationToken revoked,
+            EventHub events, Engine engine, ConnectionService connection, GlamourSettings settings, SettingsService settingsService, ProfileService profiles, AutomationGate automation, GameClock game, ClientSoundFeature sound, ShotNames? shot, CancellationToken revoked,
             [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken aborted)
         {
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(aborted, revoked);
             var ct = linked.Token;
             // Subscribe before taking the snapshot so nothing published in between is lost.
             using var sub = events.Subscribe();
-            yield return Item(shot, new GlamourEvent("snapshot", new { connection.Connected, connection.Stage, engine.Phase, settings, defaults = settingsService.Defaults, profiles = profiles.Snapshot(), settingsMeta = SettingsRules.Meta(), automation = automation.Snapshot(), game = game.Snapshot(), state = engine.Tracker.Snapshot() }));
+            yield return Item(shot, new GlamourEvent("snapshot", new { connection.Connected, connection.Stage, engine.Phase, settings, defaults = settingsService.Defaults, profiles = profiles.Snapshot(), settingsMeta = SettingsRules.Meta(), automation = automation.Snapshot(), game = game.Snapshot(), clientSound = sound.Snapshot(), state = engine.Tracker.Snapshot() }));
             await using var live = sub.ReadAllAsync(ct).GetAsyncEnumerator(ct);
             while (await MoveNextOrEnd(live)) yield return Item(shot, live.Current); // revoked or disconnected: end the stream quietly
         }
@@ -306,6 +317,9 @@ public static class GlamourApp
         api.MapPost("/ready-check/accept", async (IActionGateway g) => Relay(await g.AcceptReadyCheckAsync()));
         api.MapPost("/ready-check/decline", async (IActionGateway g) => Relay(await g.DeclineReadyCheckAsync()));
         api.MapPost("/ready-check/auto-accept/cancel", (AutoAcceptFeature a) => a.CancelPending() ? Results.NoContent() : Results.Conflict(new { error = "No automatic accept is waiting." }));
+        // The accept sound may be stuck: mutes only the client, in the Windows volume mixer.
+        api.MapPost("/client-sound/mute", (ClientSoundFeature s) => s.Mute() is { } error ? Results.Conflict(new { error }) : Results.NoContent());
+        api.MapPost("/client-sound/unmute", (ClientSoundFeature s) => { s.Unmute(); return Results.NoContent(); });
         api.MapPost("/champselect/auto/skip", (AutoBanLockFeature f) => f.SkipPending() ? Results.NoContent() : Results.Conflict(new { error = "No automatic ban or lock is waiting." }));
         api.MapPut("/automation/pause", (PauseChoice p, AutomationGate gate) => { gate.SetPaused(p.Paused); return Results.Ok(gate.Snapshot()); });
         // Stop auto ban, lock and pre-select for this champ select only (the panel's Stop).

@@ -5,7 +5,7 @@ import type { Board, BoardPlayer } from '../lib/types'
  * `?demo=<screen>`: shows one screen with made-up client state, for reviewing the design without a game running.
  * Only the client state is faked; settings, accounts and every button still talk to the real host (which refuses what makes no sense).
  */
-export const DEMOS = ['idle', 'lobby', 'queue', 'match', 'match-auto', 'champ', 'champ-turn', 'champ-auto', 'champ-final', 'aram', 'mayhem', 'game', 'reconnect', 'honor'] as const
+export const DEMOS = ['idle', 'lobby', 'queue', 'match', 'match-auto', 'champ', 'champ-turn', 'champ-auto', 'champ-final', 'champ-sound', 'champ-muted', 'aram', 'mayhem', 'game', 'reconnect', 'honor'] as const
 export type Demo = (typeof DEMOS)[number]
 
 export function demoFromUrl(search: string): Demo | null {
@@ -48,7 +48,7 @@ function board(myTurn: boolean): Board {
 /** The faked client state laid over what the host sent (connection and settings stay real). */
 export function demoNow(d: Demo, s: NowState, at: number): NowState {
   const base: NowState = { ...s, connected: true, clientStage: 'connected', ready: null, readyResponse: 'None', readySince: null, honor: null, board: null, turn: null, swaps: [], parties: null,
-    acceptAt: null, draftAt: null, loadout: null, myPick: null, gameStart: null, gameMode: '', dodge: null, outcome: '' }
+    acceptAt: null, draftAt: null, loadout: null, myPick: null, gameStart: null, gameMode: '', dodge: null, outcome: '', clientSound: 'ok' }
   const lobby = { canStart: true, queueId: 420, showPositions: true, first: 'UTILITY', second: 'MIDDLE', members: 2,
     roster: [
       { puuid: 'me', summonerId: 1, isMe: true, isLeader: true, isBot: false, ready: true, iconId: 29, level: 212, first: 'UTILITY', second: 'MIDDLE', name: 'You#EUW' },
@@ -59,11 +59,14 @@ export function demoNow(d: Demo, s: NowState, at: number): NowState {
     case 'lobby': return { ...base, phase: 'Lobby', lobby }
     case 'queue': return { ...base, phase: 'Matchmaking', lobby, queue: 'Searching', queueSince: at - 98_000, queueEstimate: 116 }
     case 'match': return { ...base, phase: 'ReadyCheck', lobby, ready: 'InProgress', readySince: at - 2_000, readyWindowMs: 12_000 }
-    case 'match-auto': return { ...base, phase: 'ReadyCheck', lobby, ready: 'InProgress', readySince: at - 1_000, readyWindowMs: 12_000, acceptAt: at + 9_000 }
+    case 'match-auto': return { ...base, phase: 'ReadyCheck', lobby, ready: 'InProgress', readySince: at, readyWindowMs: 12_000, acceptAt: at + 2_000 }
     case 'champ': {
       const b = board(false)
       return { ...base, phase: 'ChampSelect', lobby, stage: 'BAN_PICK', board: b, parties: champParties, swapNotes: ['Asked Mid for their lane'], swaps: [...b.swaps.filter((w) => w.state === 'RECEIVED'), { kind: 'pick-order', id: 5, cellId: 2, state: 'SENT' }] }
     }
+    // The accept sound may be stuck, and after the tap on Mute client.
+    case 'champ-sound': return { ...demoNow('champ', s, at), clientSound: 'maybe-stuck' }
+    case 'champ-muted': return { ...demoNow('champ', s, at), clientSound: 'muted' }
     case 'champ-final': {
       const b = board(true)
       const all = (t: BoardPlayer[]) => t.map((p) => ({ ...p, locked: true, championId: p.championId || 266 }))

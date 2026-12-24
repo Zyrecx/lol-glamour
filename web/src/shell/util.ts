@@ -40,7 +40,7 @@ export function automationItems(s: Settings | null, nameOf: (id: number) => stri
   if (!s) return []
   const items: AutomationItem[] = []
   const text = (t: string) => items.push({ kind: 'text', text: t })
-  if (s.autoAccept === 'Always') text(s.acceptTiming === 'LastSecond' ? 'Auto-accept · last second' : s.autoAcceptDelaySeconds > 0 ? `Auto-accept · ${s.autoAcceptDelaySeconds}s` : 'Auto-accept')
+  if (s.autoAccept === 'Always') text('Auto-accept')
   const own = lane ? s.lanes?.[lane as keyof Settings['lanes']] : undefined
   const ban = own ? own.banChampionId : s.autoBanChampionId
   const lock = own ? own.lockChampionId : s.autoLockChampionId

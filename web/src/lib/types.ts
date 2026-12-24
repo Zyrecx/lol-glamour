@@ -9,10 +9,6 @@ export interface Settings {
   /** The global automation switch (the same for every account). */
   automationEnabled: boolean
   autoAccept: AcceptMode
-  /** Always mode waits this long so the phone can cancel; 0 = at once. */
-  autoAcceptDelaySeconds: number
-  /** Instant uses the delay above; LastSecond accepts at the latest safe moment (settingsMeta.maxAutoAcceptDelaySeconds into the ready check). */
-  acceptTiming: Timing
   /** Instant ban/lock acts this long after the turn starts; 0 = at once. */
   actionDelaySeconds: number
   /** Play screen shortcuts, in order; empty = the first playable queues. */
@@ -61,7 +57,7 @@ export interface Settings {
 }
 
 /** Settings rules from the host, so the UI copies none: account-independent keys and number ranges. */
-export interface SettingsMeta { sharedKeys: string[]; maxAutoAcceptDelaySeconds: number; maxActionDelaySeconds: number; maxLastSecondMarginSeconds: number }
+export interface SettingsMeta { sharedKeys: string[]; maxActionDelaySeconds: number; maxLastSecondMarginSeconds: number }
 
 export interface AuthStatus {
   authenticated: boolean

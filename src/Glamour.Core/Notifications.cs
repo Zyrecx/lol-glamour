@@ -7,7 +7,7 @@ namespace Glamour.Core;
 public sealed record PhoneNotification(string Title, string Body, int Priority, string? Click = null, string? Action = null);
 
 /// <summary>Buttons a Web Push notification can carry. The service worker maps each to an API call (ntfy has no buttons and ignores them).</summary>
-public static class NotificationActions { public const string Accept = "accept", CancelAutoAccept = "cancel-auto-accept"; }
+public static class NotificationActions { public const string Accept = "accept"; }
 
 /// <summary>Sends one notification to the phone. Implemented over ntfy in the host; faked in tests.</summary>
 public interface INotifier
@@ -44,11 +44,9 @@ public static class NotificationRules
         string Str(string key) => d.ValueKind == JsonValueKind.Object && d.TryGetProperty(key, out var v) ? v.ToString() : "";
         return e.Type switch
         {
-            // Always-accept handles the popup itself; only ping when the phone is meant to accept, or may still cancel a delayed accept.
+            // Always-accept handles the popup itself; only ping when the phone is meant to accept.
             "ready-check" when Str("state") == "InProgress" && Str("playerResponse") == "None" && !autoAccepts
                 => new("Match found", "Accept it before the timer runs out.", 5, Action: NotificationActions.Accept),
-            "ready-check" when Str("state") == "InProgress" && Str("playerResponse") == "None" && AutoAcceptFeature.DelayFor(settings) > TimeSpan.Zero
-                => new("Match found", $"Glamour accepts in {AutoAcceptFeature.DelayFor(settings).TotalSeconds:0.#} s. Open to cancel.", 4, Action: NotificationActions.CancelAutoAccept),
             "ready-check-result" when Str("result") == "failed" => new("Match did not start", "Someone declined or the ready check expired.", 3),
             "champselect-start" => new("Champion select started", "All players accepted.", 3),
             "cs-stage" when Str("stage") == "FINALIZATION" => new("Lock-in phase", "Picks are done; runes and spells now.", 2),

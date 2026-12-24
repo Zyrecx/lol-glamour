@@ -42,7 +42,7 @@ export const SETTING_LABELS: Record<string, string> = {
   autoHonorEnabled: 'Auto honor', autoHonorFriends: 'Honor friends', skipHonorScreen: 'Skip honor screen', honorStay: 'Stay after honoring', skipScreens: 'Skipped screens',
   rankOverrideEnabled: 'Rank override', rankTier: 'Rank tier', rankDivision: 'Rank division', rankQueue: 'Rank queue',
   statusMessageOverride: 'Status message', lanes: 'Per-lane ban and lock', championPools: 'Champion pool',
-  autoAcceptDelaySeconds: 'Accept delay', acceptTiming: 'Accept timing', actionDelaySeconds: 'Ban and lock delay',
+  actionDelaySeconds: 'Ban and lock delay',
 }
 
 export const overriddenKeys = (overrides: Partial<Settings> | null | undefined): string[] => Object.keys(overrides ?? {}).filter((k) => !isShared(k))

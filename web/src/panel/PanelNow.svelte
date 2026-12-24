@@ -83,10 +83,6 @@
       <li class="row">
         {@render glyph(GLYPH.accept)}
         <span class="txt-col"><span class="kind">Auto-accept</span><span class="val" class:unset={s.autoAccept !== 'Always'}>{s.autoAccept !== 'Always' ? 'Off' : 'Match found'}</span></span>
-        {#if s.autoAccept === 'Always'}
-          <button type="button" class="timing accept" disabled={busy} onclick={() => save({ acceptTiming: flip(s.acceptTiming) })}
-            title={`Switch to ${s.acceptTiming === 'LastSecond' ? 'at once' : 'last second'}`}>{s.acceptTiming === 'LastSecond' ? 'Last second' : s.autoAcceptDelaySeconds > 0 ? `After ${s.autoAcceptDelaySeconds} s` : 'At once'}</button>
-        {/if}
         <input class="switch" type="checkbox" role="switch" aria-label="Auto-accept" checked={s.autoAccept === 'Always'} disabled={busy} onchange={(e) => save({ autoAccept: e.currentTarget.checked ? 'Always' : 'Off' })} />
       </li>
       {@render champRow('ban', 'Auto-ban', plan.setup.banChampionId, plan.setup.banTiming, (id) => edit({ banChampionId: id }), (t) => edit({ banTiming: t }))}
@@ -195,7 +191,6 @@
   .ban img { border-color: #6B2A2C; }
   .hover img { border-style: dashed; }
   .timing { flex: none; min-height: 24px !important; padding: 0 8px !important; font-size: 10px !important; }
-  .timing.accept { border-color: #0A5A60 !important; color: var(--l-blue-ink) !important; }
   .lock .timing { border-color: #0A5A60 !important; color: var(--l-blue-ink) !important; }
   .ban .timing { border-color: #5A2A2A !important; color: #F0B4B4 !important; }
   .note { font-size: 11px; color: var(--l-grey2); flex: none; }

@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging;
 namespace Glamour.Desktop.Dock;
 
 /// <summary>
-/// The Accept ring (SPEC "Click layer"): while auto-accept waits (last second or a delay), a line round the client's own Accept button that fills from the
+/// The Accept ring (SPEC "Click layer"): while auto-accept waits, a line round the client's own Accept button that fills from the
 /// top's middle down both sides and meets at the bottom when Glamour accepts. Nothing on an instant accept (nothing waits). Draw only, like
 /// <see cref="RosterOverlay"/>: every click passes through to the button. It asks <c>wait</c> each frame, so it goes the moment the accept is sent,
 /// answered in the client or cancelled from the phone.

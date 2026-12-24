@@ -59,7 +59,6 @@
   const slots: { value: Settings['pickSlot']; label: string }[] = [{ value: 'Last', label: 'Last pick' }, { value: 'First', label: 'First pick' }, { value: 'NotFirst', label: 'Not first' }]
 
   // Ranges come from the host (settingsMeta), which refuses anything outside them.
-  const maxAccept = $derived(live.meta?.maxAutoAcceptDelaySeconds ?? 8)
   const maxTurn = $derived(live.meta?.maxActionDelaySeconds ?? 20)
   const maxMargin = $derived(live.meta?.maxLastSecondMarginSeconds ?? 30)
   function num(e: Event & { currentTarget: HTMLInputElement }, max: number, apply: (v: number) => void) {
@@ -78,7 +77,6 @@
   }
 
   const timing = [{ value: 'Instant' as const, label: 'On my turn' }, { value: 'LastSecond' as const, label: 'Last second' }]
-  const acceptTiming = [{ value: 'Instant' as const, label: 'At once' }, { value: 'LastSecond' as const, label: 'Last second' }]
 </script>
 
 {#if !s}
@@ -87,20 +85,8 @@
   <!-- Phone and Off did the same on the PC (the phone can always accept), so it is one switch; a stored Phone shows as off. -->
   {#if shows('accept')}
   <Card title="Auto-accept">
-    <Toggle label="Accept matches automatically" hint={s.autoAccept === 'Always' ? 'With a delay, the phone can stop it for that match.' : 'Off: accept from the phone or the client.'}
+    <Toggle label="Accept matches automatically" hint={s.autoAccept === 'Always' ? '2 s after the match is found.' : 'Off: accept from the phone or the client.'}
       checked={s.autoAccept === 'Always'} onchange={(v) => save({ autoAccept: v ? 'Always' : 'Off' })} />
-    {#if s.autoAccept === 'Always'}
-      <Segmented label="Accept timing" options={acceptTiming} value={s.acceptTiming} onchange={(v) => save({ acceptTiming: v })} />
-      {#if s.acceptTiming === 'LastSecond'}
-        <p class="muted">Accepts {maxAccept} s into the match found.</p>
-      {:else}
-        <label class="margin">
-          <span>Delay</span>
-          <input type="number" min="0" max={maxAccept} step="0.5" value={s.autoAcceptDelaySeconds} onchange={(e) => num(e, maxAccept, (v) => save({ autoAcceptDelaySeconds: v }))} />
-          <span class="muted">seconds (0 = at once, up to {maxAccept})</span>
-        </label>
-      {/if}
-    {/if}
   </Card>
 
   {/if}
@@ -185,15 +171,6 @@
 
   {#if part === 'timing'}
   <Card title="Timing">
-    {#if s.acceptTiming !== 'LastSecond'}
-      <label class="margin row-num">
-        <span>Accept after</span>
-        <input type="number" min="0" max={maxAccept} step="0.5" value={s.autoAcceptDelaySeconds} onchange={(e) => num(e, maxAccept, (v) => save({ autoAcceptDelaySeconds: v }))} />
-        <span class="muted">s</span>
-      </label>
-    {:else}
-      <p class="margin row-num"><span>Accept at the last second</span><span class="muted">{maxAccept} s</span></p>
-    {/if}
     <label class="margin row-num">
       <span>On my turn, wait</span>
       <input type="number" min="0" max={maxTurn} step="0.5" value={s.actionDelaySeconds} onchange={(e) => num(e, maxTurn, (v) => save({ actionDelaySeconds: v }))} />

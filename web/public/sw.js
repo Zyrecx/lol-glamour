@@ -12,14 +12,13 @@ self.addEventListener('push', (event) => {
     renotify: true,
     requireInteraction: !!d.urgent,
     data: { action: d.action || null },
-    actions: d.action === 'accept' ? [{ action: 'accept', title: 'Accept' }]
-      : d.action === 'cancel-auto-accept' ? [{ action: 'cancel-auto-accept', title: 'Cancel accept' }] : [],
+    actions: d.action === 'accept' ? [{ action: 'accept', title: 'Accept' }] : [],
     icon: '/icon-192.png',
     badge: '/icon-192.png',
   }))
 })
 
-const CALLS = { 'accept': '/api/ready-check/accept', 'cancel-auto-accept': '/api/ready-check/auto-accept/cancel' }
+const CALLS = { 'accept': '/api/ready-check/accept' }
 
 // A button tap calls the PC with the session cookie and shows the outcome; no window opens. If the PC cannot be reached, a notice says so and Glamour opens.
 async function press(path) {

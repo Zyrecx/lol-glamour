@@ -31,7 +31,7 @@
 ### Automation
 <img src=".github/readme/automation.png" alt="Auto ban and lock, matchup loadout applied">
 
-- Accept matches, instantly or at the last second.
+- Accept matches for you.
 - Ban and lock per lane, or let Best counter choose. Never touches your own hover or lock.
 - Matchup loadout: runes in a separate page, item set and summoner spells for the matchup. Your own rune pages are never changed.
 
@@ -66,7 +66,7 @@
 <details>
 <summary><img src=".github/readme/icons/automation.svg" width="20" height="20" align="center">&nbsp; <b>Automation</b></summary>
 
-- **Auto-accept:** accept matches instantly or at the last second, with a countdown you can cancel.
+- **Auto-accept:** accept matches for you, with a 2-second countdown you can cancel.
 - **Auto-ban:** ban a champion on your turn; skipped if a teammate hovers it.
 - **Auto-lock:** lock your champion on your turn, or let Best counter choose.
 - **Pre-select:** show your champion to the team before your turn.

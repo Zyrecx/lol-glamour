@@ -35,13 +35,13 @@ describe('shell helpers', () => {
 
   it('summarises automation, per lane when asked', () => {
     const s = {
-      autoAccept: 'Always', autoAcceptDelaySeconds: 2, autoBanChampionId: 238, autoLockChampionId: 518, lockTiming: 'LastSecond', preHoverChampionId: null,
+      autoAccept: 'Always', autoBanChampionId: 238, autoLockChampionId: 518, lockTiming: 'LastSecond', preHoverChampionId: null,
       lanes: { SUPPORT: { banChampionId: 1, lockChampionId: null, hoverChampionId: 99, banTiming: 'Instant', lockTiming: 'Instant' } },
       autoHonorEnabled: true, autoHonorFriends: ['A#1', 'B#2'], skipScreens: ['missions-celebration'], skipHonorScreen: true,
     } as unknown as Settings
     const name = (id: number) => `#${id}`
-    expect(automationChips(s, name)).toEqual(['Auto-accept · 2s', 'Ban #238', 'Lock #518 · last second', 'Per-lane setups', 'Honor 2 friends', 'Skip 2 screens'])
-    expect(automationChips(s, name, 'SUPPORT')).toEqual(['Auto-accept · 2s', 'Ban #1', 'Hover #99', 'Honor 2 friends', 'Skip 2 screens'])
+    expect(automationChips(s, name)).toEqual(['Auto-accept', 'Ban #238', 'Lock #518 · last second', 'Per-lane setups', 'Honor 2 friends', 'Skip 2 screens'])
+    expect(automationChips(s, name, 'SUPPORT')).toEqual(['Auto-accept', 'Ban #1', 'Hover #99', 'Honor 2 friends', 'Skip 2 screens'])
   })
 
   it('picks shortcuts from pins that are playable, else the first ones', () => {
@@ -61,7 +61,7 @@ describe('shell helpers', () => {
   })
 
   it('shows no chip for the old Phone accept mode (it did the same as Off)', () => {
-    const s = { autoAccept: 'Phone', autoAutoAcceptDelaySeconds: 0, lanes: {}, autoHonorEnabled: false, autoHonorFriends: [], skipScreens: [], skipHonorScreen: false } as unknown as Settings
+    const s = { autoAccept: 'Phone', lanes: {}, autoHonorEnabled: false, autoHonorFriends: [], skipScreens: [], skipHonorScreen: false } as unknown as Settings
     expect(automationChips(s, (id) => `#${id}`)).toEqual([])
   })
 

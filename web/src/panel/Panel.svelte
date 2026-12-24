@@ -34,6 +34,7 @@
   import ProfileIcon from '../lib/sections/ProfileIcon.svelte'
   import Tokens from '../lib/sections/Tokens.svelte'
   import Card from '../lib/components/Card.svelte'
+  import ClientSound from '../lib/components/ClientSound.svelte'
   import Toggle from '../lib/components/Toggle.svelte'
   import ChampPanel from './ChampPanel.svelte'
   import PanelSwitcher from './PanelSwitcher.svelte'
@@ -244,6 +245,7 @@
     {#if live.linkLost}<p class="lost" role="alert">Lost contact. If this stays, exit Glamour from the tray and open it again.</p>{/if}
     <main>
       {#if tab === 'now'}
+        <ClientSound panel />
         {#if board}<ChampPanel {board} {post} {left} />{:else}<PanelNow />{/if}
       {:else if tab === 'automation'}
         <!-- The switches and this game's champions are on Now; here the rules behind them. -->

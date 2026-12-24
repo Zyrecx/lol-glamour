@@ -8,15 +8,12 @@ namespace Glamour.Host;
 /// <summary>What a settings change is checked against, for the shared defaults and for one account's effective settings alike.</summary>
 public static class SettingsRules
 {
-    /// <summary>A delayed accept must land well inside the ready check, whose length is itself an assumption (INSIGHTS "Ready check").</summary>
-    public static readonly double MaxAutoAcceptDelaySeconds = AutoAcceptFeature.LastSecondDelay.TotalSeconds;
     public const double MaxActionDelaySeconds = 20, MaxLastSecondMarginSeconds = 30;
 
     /// <summary>What the UI needs to build its settings controls without copying host rules: the account-independent keys and the number ranges.</summary>
     public static object Meta() => new
     {
         sharedKeys = SettingsOverlay.SharedKeys,
-        maxAutoAcceptDelaySeconds = MaxAutoAcceptDelaySeconds,
         maxActionDelaySeconds = MaxActionDelaySeconds,
         maxLastSecondMarginSeconds = MaxLastSecondMarginSeconds,
     };
@@ -26,7 +23,7 @@ public static class SettingsRules
         if (!NotificationRules.IsValidServer(s.NtfyServer)) return "ntfy server must be an https URL";
         if (s.MutedNotifications.Any(k => !NotificationKinds.All.Contains(k))) return "unknown notification kind";
         if (s.NtfyEnabled && s.WebPushEnabled) return "choose one notification channel: ntfy or web push";
-        if (!Enum.IsDefined(s.AutoAccept) || !Enum.IsDefined(s.AcceptTiming) || !Enum.IsDefined(s.BanTiming) || !Enum.IsDefined(s.LockTiming)) return "unknown mode or timing value";
+        if (!Enum.IsDefined(s.AutoAccept) || !Enum.IsDefined(s.BanTiming) || !Enum.IsDefined(s.LockTiming)) return "unknown mode or timing value";
         if (s.Lanes.Any(l => !LaneNames.All.Contains(l.Key) || !Enum.IsDefined(l.Value.BanTiming) || !Enum.IsDefined(l.Value.LockTiming))) return "unknown lane or timing value";
         if (s.ChampionPools.Any(p => !LaneNames.All.Contains(p.Key) || p.Value.Count > GlamourSettings.MaxPoolSize || p.Value.Any(id => id <= 0)))
             return $"champion pool: a known lane and at most {GlamourSettings.MaxPoolSize} champions";
@@ -35,7 +32,6 @@ public static class SettingsRules
         if (!InRange(s.LastSecondMarginSeconds, MaxLastSecondMarginSeconds)) return $"last-second margin must be between 0 and {MaxLastSecondMarginSeconds} seconds";
         if (!InRange(s.ActionDelaySeconds, MaxActionDelaySeconds)) return $"ban/lock delay must be between 0 and {MaxActionDelaySeconds} seconds";
         if (s.PinnedQueueIds.Count > 20 || s.PinnedQueueIds.Any(id => id <= 0)) return "pinned queues: at most 20 queue ids";
-        if (!InRange(s.AutoAcceptDelaySeconds, MaxAutoAcceptDelaySeconds)) return $"accept delay must be between 0 and {MaxAutoAcceptDelaySeconds} seconds";
         return null;
     }
 

@@ -48,12 +48,16 @@ export interface NowState {
   outcome: string
   /** Who queued with whom in the running game; null outside a game (the host reads it from GameStart on). */
   parties: GameParties | null
+  /** The client's accept sound: it may be playing on (offer to mute the client), or the client is muted by us. */
+  clientSound: ClientSound
 }
+
+export type ClientSound = 'ok' | 'maybe-stuck' | 'muted'
 
 /** Every event type the UI listens for on `/api/events`. An event the host publishes but this list lacks never arrives (now.test.ts checks it against the host source). */
 export const EVENTS = [
   'snapshot', 'connection', 'settings', 'defaults', 'profiles', 'phase', 'lobby', 'invitations', 'queue', 'ready-check', 'ready-check-result', 'champselect-start',
-  'cs-stage', 'board', 'myturn', 'myturn-end', 'swap', 'dodge', 'champselect-end', 'honor', 'automation', 'game', 'parties', 'app', 'profile-icon',
+  'cs-stage', 'board', 'myturn', 'myturn-end', 'swap', 'dodge', 'champselect-end', 'honor', 'automation', 'game', 'parties', 'app', 'profile-icon', 'client-sound',
 ]
 
 export type ClientStage = 'none' | 'riot-client' | 'league-starting' | 'connected'
@@ -75,7 +79,7 @@ export const noLobby: LobbyInfo = { canStart: true, queueId: 0, showPositions: f
 
 export const initialNow = (): NowState => ({
   connected: false, clientStage: 'none', phase: 'None', queue: 'None', lobby: noLobby, invitations: [], ready: null, readyResponse: 'None',
-  readySince: null, readyWindowMs: 0, queueSince: null, queueEstimate: 0, honor: null, paused: false, draftStopped: false, acceptAt: null, draftAt: null, draftSkipped: [], swapNotes: [], loadout: null, myPick: null, gameStart: null, gameMode: '', stage: '', turn: null, board: null, swaps: [], dodge: null, outcome: '', parties: null,
+  readySince: null, readyWindowMs: 0, queueSince: null, queueEstimate: 0, honor: null, paused: false, draftStopped: false, acceptAt: null, draftAt: null, draftSkipped: [], swapNotes: [], loadout: null, myPick: null, gameStart: null, gameMode: '', stage: '', turn: null, board: null, swaps: [], dodge: null, outcome: '', parties: null, clientSound: 'ok',
 })
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const partiesOf = (p: any): GameParties | null => (p && p.gameId ? p : null)
@@ -116,9 +120,10 @@ export function applyEvent(s: NowState, type: string, d: any, at: number = Date.
         ...s, ...automationOf(d.automation, at), ...gameOf(d.game, at), connected: d.connected, clientStage: d.stage ?? (d.connected ? 'connected' : 'none'), phase: d.phase,
         ...queueOf(x.queue, at), lobby: x.lobby ?? noLobby, invitations: x.invitations ?? [], ...readyOf(x.readyCheck, at), honor: honorOf(x.honor), stage: x.champSelect.stage,
         turn: x.champSelect.turn, board: x.champSelect.board ?? null, myPick: pickOf(x.champSelect.board) ?? s.myPick, swaps: x.champSelect.swaps,
-        dodge: x.dodge.state === 'Invalid' ? null : x.dodge, parties: partiesOf(x.parties),
+        dodge: x.dodge.state === 'Invalid' ? null : x.dodge, parties: partiesOf(x.parties), clientSound: d.clientSound?.state ?? 'ok',
       }
     }
+    case 'client-sound': return { ...s, clientSound: d.state }
     case 'parties': return { ...s, parties: partiesOf(d) }
     case 'connection': return { ...s, connected: d.connected, clientStage: d.stage ?? (d.connected ? 'connected' : 'none') }
     case 'phase': return d.phase === 'ChampSelect' ? { ...s, phase: d.phase, outcome: '', dodge: null } : { ...s, phase: d.phase }

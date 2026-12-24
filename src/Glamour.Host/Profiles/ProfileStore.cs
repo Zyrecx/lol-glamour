@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Glamour.Core;
 
 namespace Glamour.Host.Profiles;
 
@@ -37,6 +38,9 @@ public sealed partial class ProfileStore(string dir, ILogger<ProfileStore> log)
     {
         try { if (File.Exists(IndexPath)) Data = JsonSerializer.Deserialize<ProfileData>(File.ReadAllText(IndexPath), Options) ?? new(); }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException) { log.LogWarning(ex, "Could not read {Path}; no profiles", IndexPath); }
+        // Overrides of settings that no longer exist would still be counted and listed.
+        foreach (var o in Data.Profiles.Select(p => p.Overrides).OfType<System.Text.Json.Nodes.JsonObject>())
+            foreach (var key in o.Select(x => x.Key).Where(k => SettingsOverlay.Canonical(k) is null).ToList()) o.Remove(key);
     }
 
     public void Save()

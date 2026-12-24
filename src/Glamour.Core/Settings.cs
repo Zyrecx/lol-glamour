@@ -47,12 +47,6 @@ public sealed class GlamourSettings
 
     public AutoAcceptMode AutoAccept { get; set; } = AutoAcceptMode.Off;
 
-    /// <summary>Always mode waits this long before accepting, so the phone can cancel it for this match. 0 accepts at once.</summary>
-    public double AutoAcceptDelaySeconds { get; set; }
-
-    /// <summary>Instant accepts after <see cref="AutoAcceptDelaySeconds"/>; LastSecond at the latest safe moment of the ready check (<see cref="AutoAcceptFeature.LastSecondDelay"/>).</summary>
-    public ActionTiming AcceptTiming { get; set; } = ActionTiming.Instant;
-
     /// <summary>Champion to ban on my turn; null disables auto-ban.</summary>
     public int? AutoBanChampionId { get; set; }
     public ActionTiming BanTiming { get; set; } = ActionTiming.Instant;
@@ -173,8 +167,6 @@ public sealed class GlamourSettings
     {
         AutomationEnabled = other.AutomationEnabled;
         AutoAccept = other.AutoAccept;
-        AutoAcceptDelaySeconds = other.AutoAcceptDelaySeconds;
-        AcceptTiming = other.AcceptTiming;
         ActionDelaySeconds = other.ActionDelaySeconds;
         AutoBanChampionId = other.AutoBanChampionId;
         BanTiming = other.BanTiming;

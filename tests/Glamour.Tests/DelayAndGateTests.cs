@@ -209,39 +209,20 @@ public class DelayAndGateTests
     public async Task Accept_delay_waits_shows_pending_and_then_accepts()
     {
         _settings.AutoAccept = AutoAcceptMode.Always;
-        _settings.AutoAcceptDelaySeconds = 4;
         await _accept.OnPhaseAsync("ReadyCheck", default);
         Assert.Equal(0, Accepts);
         var pending = JsonSerializer.SerializeToElement(_gate.Snapshot()).GetProperty("acceptPending");
-        Assert.Equal(4000, pending.GetProperty("timeLeftMs").GetInt64());
-        _time.Advance(TimeSpan.FromSeconds(4));
+        Assert.Equal(2000, pending.GetProperty("timeLeftMs").GetInt64());
+        _time.Advance(TimeSpan.FromSeconds(2));
         await WaitFor(() => Accepts == 1);
         await _accept.Idle;
         Assert.Equal(JsonValueKind.Null, JsonSerializer.SerializeToElement(_gate.Snapshot()).GetProperty("acceptPending").ValueKind);
     }
 
     [Fact]
-    public async Task Last_second_accept_waits_for_the_latest_safe_moment_whatever_the_delay()
-    {
-        _settings.AutoAccept = AutoAcceptMode.Always;
-        _settings.AcceptTiming = ActionTiming.LastSecond;
-        _settings.AutoAcceptDelaySeconds = 0;
-        Assert.Equal(TimeSpan.FromSeconds(11), AutoAcceptFeature.LastSecondDelay);
-        await _accept.OnPhaseAsync("ReadyCheck", default);
-        _time.Advance(TimeSpan.FromSeconds(10.9));
-        await Settle();
-        Assert.Equal(0, Accepts);
-        _time.Advance(TimeSpan.FromSeconds(0.1));
-        await WaitFor(() => Accepts == 1);
-        var match = new GlamourEvent("ready-check", new { state = "InProgress", playerResponse = "None" });
-        Assert.Contains("accepts in 11 s", NotificationRules.For(match, _settings)!.Body);
-    }
-
-    [Fact]
     public async Task Accept_delay_can_be_cancelled_for_this_match_only()
     {
         _settings.AutoAccept = AutoAcceptMode.Always;
-        _settings.AutoAcceptDelaySeconds = 4;
         await _accept.OnPhaseAsync("ReadyCheck", default);
         Assert.True(_accept.CancelPending());
         Assert.False(_accept.CancelPending()); // nothing left
@@ -252,7 +233,7 @@ public class DelayAndGateTests
 
         await _accept.OnPhaseAsync("Matchmaking", default); // the next match accepts again
         await _accept.OnPhaseAsync("ReadyCheck", default);
-        _time.Advance(TimeSpan.FromSeconds(4));
+        _time.Advance(TimeSpan.FromSeconds(2));
         await WaitFor(() => Accepts == 1);
     }
 
@@ -262,7 +243,6 @@ public class DelayAndGateTests
     public async Task Accept_delay_stops_when_answered_elsewhere(string response)
     {
         _settings.AutoAccept = AutoAcceptMode.Always;
-        _settings.AutoAcceptDelaySeconds = 4;
         await _accept.OnPhaseAsync("ReadyCheck", default);
         await _accept.OnEventAsync(new LcuEvent("/lol-matchmaking/v1/ready-check", "Update", JsonNode.Parse($$"""{"state":"InProgress","playerResponse":"{{response}}"}""")), default);
         _time.Advance(TimeSpan.FromSeconds(5));
@@ -275,10 +255,9 @@ public class DelayAndGateTests
     public async Task Accept_wait_is_there_only_while_a_delayed_accept_can_still_fire()
     {
         _settings.AutoAccept = AutoAcceptMode.Always;
-        _settings.AutoAcceptDelaySeconds = 4;
         var start = _time.GetUtcNow();
         await _accept.OnPhaseAsync("ReadyCheck", default);
-        Assert.Equal((start, start.AddSeconds(4)), _gate.AcceptWait);
+        Assert.Equal((start, start.AddSeconds(2)), _gate.AcceptWait);
         _gate.SetPaused(true);
         Assert.Null(_gate.AcceptWait);
         _gate.SetPaused(false);
@@ -296,22 +275,15 @@ public class DelayAndGateTests
 
         await _accept.OnPhaseAsync("Matchmaking", default);
         await _accept.OnPhaseAsync("ReadyCheck", default);
-        _time.Advance(TimeSpan.FromSeconds(4));
+        _time.Advance(TimeSpan.FromSeconds(2));
         await WaitFor(() => Accepts == 1);
         await WaitFor(() => _gate.AcceptWait is null); // sent
-
-        _settings.AutoAcceptDelaySeconds = 0;
-        await _accept.OnPhaseAsync("Matchmaking", default);
-        await _accept.OnPhaseAsync("ReadyCheck", default);
-        Assert.Equal(2, Accepts);
-        Assert.Null(_gate.AcceptWait); // instant: nothing waits
     }
 
     [Fact]
     public async Task Accept_delay_stops_when_the_ready_check_ends_or_automation_goes_off()
     {
         _settings.AutoAccept = AutoAcceptMode.Always;
-        _settings.AutoAcceptDelaySeconds = 4;
         await _accept.OnPhaseAsync("ReadyCheck", default);
         await _accept.OnPhaseAsync("Matchmaking", default); // someone declined
         _time.Advance(TimeSpan.FromSeconds(5));
@@ -335,6 +307,8 @@ public class DelayAndGateTests
         _settings.AutoAccept = AutoAcceptMode.Always;
         _gate.SetPaused(true);
         await _accept.OnPhaseAsync("ReadyCheck", default);
+        _time.Advance(TimeSpan.FromSeconds(5));
+        await Settle();
         Assert.Equal(0, Accepts);
     }
 
@@ -348,8 +322,6 @@ public class DelayAndGateTests
         Assert.Null(NotificationRules.For(turn, _settings));
         Assert.NotNull(NotificationRules.For(match, _settings, automationActive: false));
         Assert.NotNull(NotificationRules.For(turn, _settings, automationActive: false));
-        _settings.AutoAcceptDelaySeconds = 3;
-        Assert.Contains("cancel", NotificationRules.For(match, _settings)!.Body);
     }
 }
 
@@ -382,7 +354,6 @@ public class AutomationEndpointTests : IDisposable
     {
         var settings = _host.Services.GetRequiredService<GlamourSettings>();
         settings.AutoAccept = AutoAcceptMode.Always;
-        settings.AutoAcceptDelaySeconds = 5;
         var gate = _host.Services.GetRequiredService<AutomationGate>();
         var accept = _host.Services.GetServices<IFeature>().OfType<AutoAcceptFeature>().Single();
         Assert.Same(_host.Services.GetRequiredService<AutoAcceptFeature>(), accept);
@@ -400,8 +371,7 @@ public class AutomationEndpointTests : IDisposable
 
     [Theory]
     [InlineData("actionDelaySeconds", 21)]
-    [InlineData("autoAcceptDelaySeconds", 12)]
-    [InlineData("autoAcceptDelaySeconds", -1)]
+    [InlineData("actionDelaySeconds", -1)]
     public async Task Out_of_range_delays_are_refused(string key, double value)
     {
         var r = await _host.Client(TestHost.Loopback).PatchAsync("/api/settings", JsonContent($$"""{"{{key}}":{{value}}}"""));
